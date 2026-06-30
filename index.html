@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forex AI Predictor & Simulator</title>
+    <link rel="stylesheet" href="index.css">
+    <!-- TensorFlow.js for client-side Machine Learning -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+    <!-- TradingView Lightweight Charts for high-performance financial charting -->
+    <script src="https://unpkg.com/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-container">
+                <div class="logo-icon">FX</div>
+                <div class="logo-text">ANTIGRAVITY</div>
+            </div>
+            
+            <ul class="nav-links">
+                <li class="nav-item active" data-tab="dashboard">
+                    <a class="nav-link">
+                        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                        Dashboard
+                    </a>
+                </li>
+                <li class="nav-item" data-tab="charts">
+                    <a class="nav-link">
+                        <svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m18 9-5 5-3-3-4 4"/></svg>
+                        Charts &amp; AI
+                    </a>
+                </li>
+                <li class="nav-item" data-tab="backtester">
+                    <a class="nav-link">
+                        <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                        Backtester
+                    </a>
+                </li>
+                <li class="nav-item" data-tab="simulator">
+                    <a class="nav-link">
+                        <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        Paper Trading
+                    </a>
+                </li>
+                <li class="nav-item" data-tab="news">
+                    <a class="nav-link">
+                        <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M16 8h2M16 12h2M8 8h5v8H8z"/></svg>
+                        News Feed
+                    </a>
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <p>Forex AI Predictor v1.0.0</p>
+                <p>&copy; 2026 Antigravity</p>
+            </div>
+        </aside>
+
+        <!-- Main Display Content -->
+        <main class="main-content">
+            <!-- Header bar -->
+            <header class="app-header">
+                <div class="header-title-section">
+                    <h1 id="header-title">Dashboard Overview</h1>
+                </div>
+                
+                <div class="header-controls">
+                    <!-- Broker Connection Status Indicator -->
+                    <div class="selector-wrapper" id="broker-status-trigger" style="cursor: pointer; border-color: var(--border-color-glow);">
+                        <label>Broker</label>
+                        <span style="font-weight: 700; font-size: 0.8rem; display: flex; align-items: center; gap: 6px; color: var(--text-primary);" id="header-broker-status">
+                            <span class="status-dot purple" id="header-status-dot" style="width: 7.5px; height: 7.5px; border-radius: 50%; background: #a855f7; display: inline-block; box-shadow: 0 0 6px #a855f7;"></span>
+                            Mock Server
+                        </span>
+                    </div>
+
+                    <!-- Pair Selector -->
+                    <div class="selector-wrapper">
+                        <label for="pair-select">Pair</label>
+                        <select id="pair-select">
+                            <option value="EUR/USD" selected>EUR/USD</option>
+                            <option value="GBP/USD">GBP/USD</option>
+                            <option value="USD/JPY">USD/JPY</option>
+                            <option value="AUD/USD">AUD/USD</option>
+                        </select>
+                    </div>
+
+                    <!-- Timeframe Selector -->
+                    <div class="selector-wrapper">
+                        <label for="timeframe-select">Interval</label>
+                        <select id="timeframe-select">
+                            <option value="15" selected>15m</option>
+                            <option value="60">1h</option>
+                            <option value="240">4h</option>
+                        </select>
+                    </div>
+
+                    <!-- Live Balance summary -->
+                    <div class="account-badge">
+                        <div class="badge-item">
+                            <span class="badge-label">Balance</span>
+                            <span class="badge-value" id="header-balance">$10,000.00</span>
+                        </div>
+                        <div class="badge-item">
+                            <span class="badge-label">Equity</span>
+                            <span class="badge-value" id="header-equity">$10,000.00</span>
+                        </div>
+                        <div class="badge-item">
+                            <span class="badge-label">Unrealized P&amp;L</span>
+                            <span class="badge-value profit" id="header-pnl">+$0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Tab View 1: Dashboard -->
+            <section id="tab-dashboard" class="tab-view active">
+                <!-- Stat Cards -->
+                <div class="dashboard-grid">
+                    <div class="stat-card up">
+                        <div class="stat-title">Total Balance</div>
+                        <div class="stat-value" id="dash-balance">$10,000.00</div>
+                        <div class="stat-footer">Initial Capital: $10,000.00</div>
+                    </div>
+                    <div class="stat-card up">
+                        <div class="stat-title">Net Profit</div>
+                        <div class="stat-value" id="dash-profit">$0.00</div>
+                        <div class="stat-footer" id="dash-profit-pct">+0.00% total returns</div>
+                    </div>
+                    <div class="stat-card ai">
+                        <div class="stat-title">Win Rate</div>
+                        <div class="stat-value" id="dash-winrate">0.0%</div>
+                        <div class="stat-footer" id="dash-total-trades">0 trades closed</div>
+                    </div>
+                    <div class="stat-card down" id="margin-card">
+                        <div class="stat-title">Margin Level</div>
+                        <div class="stat-value" id="dash-margin-level">100.0%</div>
+                        <div class="stat-footer" id="dash-free-margin">Free Margin: $10,000.00</div>
+                    </div>
+                </div>
+
+                <!-- Mid Section -->
+                <div class="row">
+                    <!-- Left: Positions -->
+                    <div class="col-8">
+                        <div class="card" style="height: 100%;">
+                            <div class="card-header">
+                                <h3 class="card-title">Active Paper Positions</h3>
+                            </div>
+                            <div class="table-wrapper">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Open Price</th>
+                                            <th>Current Price</th>
+                                            <th>Take Profit</th>
+                                            <th>Stop Loss</th>
+                                            <th>Lots</th>
+                                            <th>Live P&amp;L</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dash-positions-body">
+                                        <tr>
+                                            <td colspan="8" style="text-align: center; color: var(--text-muted);">No active positions. Open one in the Paper Trading tab!</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right: ML Status & Sentiment -->
+                    <div class="col-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">AI Model Status</h3>
+                            </div>
+                            <div class="training-metric" style="margin-bottom: 12px;">
+                                <div class="metric-label">Model Readiness</div>
+                                <div class="metric-value" id="dash-ml-status" style="color: var(--color-warning);">UNTRAINED</div>
+                            </div>
+                            <div class="training-metric" style="margin-bottom: 12px;">
+                                <div class="metric-label">Forecast Horizon</div>
+                                <div class="metric-value" id="dash-ml-horizon">8 intervals ahead</div>
+                            </div>
+
+                            <div class="sentiment-gauge-wrapper">
+                                <div class="metric-label" style="text-align: center; width:100%;">Combined Market Sentiment</div>
+                                <div class="sentiment-bar">
+                                    <div class="sentiment-pointer" id="sentiment-pointer" style="left: 50%;"></div>
+                                </div>
+                                <div class="sentiment-labels">
+                                    <span style="color: var(--color-down);">BEARISH</span>
+                                    <span style="color: var(--text-muted);" id="sentiment-val">NEUTRAL (50%)</span>
+                                    <span style="color: var(--color-up);">BULLISH</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom: Recent closed trades -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Recent Trades History</h3>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Direction</th>
+                                    <th>Open Time</th>
+                                    <th>Close Time</th>
+                                    <th>Lots</th>
+                                    <th>Open Price</th>
+                                    <th>Close Price</th>
+                                    <th>PnL (USD)</th>
+                                    <th>Result</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dash-trades-body">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; color: var(--text-muted);">No historical trades recorded.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab View 2: Charts & AI -->
+            <section id="tab-charts" class="tab-view">
+                <div class="chart-controls-bar">
+                    <div class="card-actions">
+                        <span style="font-weight:600; font-size: 0.9rem; align-self:center;">Chart Indicators:</span>
+                        <button class="toggle-btn active" id="toggle-sma50">SMA 50</button>
+                        <button class="toggle-btn" id="toggle-sma200">SMA 200</button>
+                        <button class="toggle-btn" id="toggle-bb">Bollinger Bands</button>
+                    </div>
+                    
+                    <div id="chart-pair-indicator" style="font-family: var(--font-mono); font-weight:700; color: var(--color-ai);">
+                        EUR/USD (15M)
+                    </div>
+                </div>
+
+                <!-- TradingView Chart Canvas -->
+                <div class="chart-container-wrapper" id="main-chart-container">
+                    <!-- Lightweight Chart renders here -->
+                </div>
+
+                <div class="row">
+                    <!-- Training Control Box -->
+                    <div class="col-7">
+                        <div class="training-pane">
+                            <h3 style="font-size:1rem; margin-bottom:12px; border-bottom:1px solid var(--border-color); padding-bottom:8px; display:flex; align-items:center; gap:8px;">
+                                <svg style="width:18px; height:18px;" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                                Train Neural Network
+                            </h3>
+                            
+                            <div class="training-controls">
+                                <div class="form-group">
+                                    <label>Epochs</label>
+                                    <input type="number" id="train-epochs" value="40" min="5" max="100">
+                                </div>
+                                <div class="form-group">
+                                    <label>Lookback (Bars)</label>
+                                    <input type="number" id="train-lookback" value="20" min="5" max="50" disabled>
+                                </div>
+                                <div class="form-group">
+                                    <label>Predict Ahead</label>
+                                    <input type="number" id="train-ahead" value="8" min="2" max="24" disabled>
+                                </div>
+                                <div class="form-group" style="justify-content: flex-end;">
+                                    <button class="btn btn-primary" id="btn-train-model">
+                                        <svg style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                                        Train AI Predictor
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="progress-bar-container" id="train-progress-bar">
+                                <div class="progress-bar-fill" id="train-progress-fill"></div>
+                            </div>
+
+                            <div class="training-stats-grid">
+                                <div class="training-metric">
+                                    <div class="metric-label">Status</div>
+                                    <div class="metric-value" id="train-status">Idle</div>
+                                </div>
+                                <div class="training-metric">
+                                    <div class="metric-label">Progress</div>
+                                    <div class="metric-value" id="train-epoch-counter">0/0</div>
+                                </div>
+                                <div class="training-metric">
+                                    <div class="metric-label">Current Loss</div>
+                                    <div class="metric-value" id="train-loss">N/A</div>
+                                </div>
+                                <div class="training-metric">
+                                    <div class="metric-label">Validation Loss</div>
+                                    <div class="metric-value" id="train-val-loss">N/A</div>
+                                </div>
+                            </div>
+                            
+                            <div style="margin-top:12px;">
+                                <div class="metric-label" style="margin-bottom:4px;">Training Loss Curve</div>
+                                <canvas class="chart-canvas" id="loss-canvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Predictions Breakdown -->
+                    <div class="col-5">
+                        <div class="card" style="height: 100%;">
+                            <div class="card-header">
+                                <h3 class="card-title">Forecast Breakdown</h3>
+                                <button class="btn btn-tab active" id="btn-run-prediction" disabled>Generate Forecast</button>
+                            </div>
+                            <div class="table-wrapper" style="max-height: 280px; overflow-y:auto;">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Interval</th>
+                                            <th>Target Price</th>
+                                            <th>Proj. Change</th>
+                                            <th>Direction</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="forecast-table-body">
+                                        <tr>
+                                            <td colspan="4" style="text-align: center; color: var(--text-muted);">Train the model to see future price predictions.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab View 3: Backtester -->
+            <section id="tab-backtester" class="tab-view">
+                <div class="row">
+                    <!-- Backtester Config Sidepanel -->
+                    <div class="col-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Strategy Configuration</h3>
+                            </div>
+                            
+                            <div class="form-group" style="margin-bottom:16px;">
+                                <label for="backtest-strategy">Strategy</label>
+                                <select id="backtest-strategy" style="width: 100%; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; background: var(--bg-main);">
+                                    <option value="RSI">RSI Mean Reversion</option>
+                                    <option value="SMA_CROSS">SMA Crossover (50/200)</option>
+                                    <option value="ML_PREDICT">AI Machine Learning (Walk-Forward)</option>
+                                </select>
+                            </div>
+
+                            <div class="config-grid" style="margin-bottom:16px;">
+                                <div class="form-group">
+                                    <label>Lot Size</label>
+                                    <input type="number" id="backtest-lots" value="0.1" step="0.01" style="width: 100%;">
+                                </div>
+                                <div class="form-group">
+                                    <label>Leverage</label>
+                                    <input type="number" id="backtest-leverage" value="100" style="width: 100%;">
+                                </div>
+                                <div class="form-group">
+                                    <label>Take Profit (Pips)</label>
+                                    <input type="number" id="backtest-tp" value="40" style="width: 100%;">
+                                </div>
+                                <div class="form-group">
+                                    <label>Stop Loss (Pips)</label>
+                                    <input type="number" id="backtest-sl" value="20" style="width: 100%;">
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-primary" id="btn-run-backtest" style="width:100%; justify-content:center; padding:12px;">
+                                <svg style="width:16px; height:16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                                Execute Backtest
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Backtester Summary Scoreboard -->
+                    <div class="col-8">
+                        <div class="card" style="height: 100%;">
+                            <div class="card-header">
+                                <h3 class="card-title">Performance Analytics</h3>
+                                <span id="backtest-active-strategy-label" style="font-weight:700; color: var(--color-ai);">No backtest run yet</span>
+                            </div>
+                            
+                            <!-- Scoreboard metrics -->
+                            <div class="training-stats-grid" style="margin-bottom: 20px;">
+                                <div class="training-metric">
+                                    <div class="metric-label">Net Profit (USD)</div>
+                                    <div class="metric-value" id="bt-net-profit">$0.00</div>
+                                </div>
+                                <div class="training-metric">
+                                    <div class="metric-label">Win Rate</div>
+                                    <div class="metric-value" id="bt-win-rate">0.0%</div>
+                                </div>
+                                <div class="training-metric">
+                                    <div class="metric-label">Profit Factor</div>
+                                    <div class="metric-value" id="bt-profit-factor">0.00</div>
+                                </div>
+                                <div class="training-metric">
+                                    <div class="metric-label">Max Drawdown</div>
+                                    <div class="metric-value" id="bt-drawdown">0.0%</div>
+                                </div>
+                            </div>
+
+                            <div style="margin-bottom: 12px;">
+                                <div class="metric-label" style="margin-bottom:4px;">Strategy Equity Curve</div>
+                                <div class="mini-chart" id="equity-curve-container">
+                                    <!-- Mini Equity Curve chart renders here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Backtest Trade Logs -->
+                <div class="card" style="margin-top:20px;">
+                    <div class="card-header">
+                        <h3 class="card-title">Simulated Trades Log</h3>
+                    </div>
+                    <div class="table-wrapper" style="max-height: 350px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Direction</th>
+                                    <th>Open Time</th>
+                                    <th>Close Time</th>
+                                    <th>Open Price</th>
+                                    <th>Close Price</th>
+                                    <th>Commission</th>
+                                    <th>P&amp;L (USD)</th>
+                                    <th>Result</th>
+                                </tr>
+                            </thead>
+                            <tbody id="backtest-trades-body">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; color: var(--text-muted);">Configure strategy and run backtest to inspect trades list.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab View 4: Paper Trading -->
+            <section id="tab-simulator" class="tab-view">
+                <div class="row">
+                    <!-- Ticker & Order Panel -->
+                    <div class="col-4">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Order Execution</h3>
+                            </div>
+                            
+                            <div class="live-ticker-deck">
+                                <div>
+                                    <span style="font-weight:700;" id="sim-pair-label">EUR/USD</span>
+                                    <div class="ticker-spread" id="sim-spread-val">Spread: 1.2 pips</div>
+                                </div>
+                                <div class="ticker-price-wrapper">
+                                    <div class="ticker-big-price" id="sim-ticker-price">1.08520</div>
+                                </div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom:12px;">
+                                <label>Lots</label>
+                                    <input type="number" id="sim-lots" value="0.10" step="0.01" style="width: 100%;">
+                            </div>
+
+                            <div class="config-grid" style="margin-bottom:16px;">
+                                <div class="form-group">
+                                    <label>Take Profit (Pips)</label>
+                                    <input type="number" id="sim-tp" value="50" style="width: 100%;">
+                                </div>
+                                <div class="form-group">
+                                    <label>Stop Loss (Pips)</label>
+                                    <input type="number" id="sim-sl" value="30" style="width: 100%;">
+                                </div>
+                            </div>
+
+                            <div class="buy-sell-buttons">
+                                <button class="btn btn-success" id="btn-sim-buy">BUY (ASK)</button>
+                                <button class="btn btn-danger" id="btn-sim-sell">SELL (BID)</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Positions Table -->
+                    <div class="col-8">
+                        <div class="card" style="height:100%;">
+                            <div class="card-header">
+                                <h3 class="card-title">Open Positions</h3>
+                                <div class="badge badge-buy" id="sim-margin-used">Used Margin: $0.00</div>
+                            </div>
+                            
+                            <div class="table-wrapper">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Type</th>
+                                            <th>Lots</th>
+                                            <th>Open Price</th>
+                                            <th>Current Price</th>
+                                            <th>TP</th>
+                                            <th>SL</th>
+                                            <th>Live P&amp;L</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sim-positions-body">
+                                        <tr>
+                                            <td colspan="8" style="text-align: center; color: var(--text-muted);">No open positions. Use the order panel to trade.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulator Account Summary Details -->
+                <div class="row" style="margin-top:20px;">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Simulator Account Ledger</h3>
+                            </div>
+                            
+                            <div class="training-stats-grid">
+                                <div class="training-metric">
+                                    <div class="metric-label">Account Balance</div>
+                                    <div class="metric-value" id="sim-ledger-balance">$10,000.00</div>
+                                </div>
+                                <div class="training-metric">
+                                    <div class="metric-label">Equity (Unrealized)</div>
+                                    <div class="metric-value" id="sim-ledger-equity">$10,000.00</div>
+                                </div>
+                                <div class="training-metric">
+                                    <div class="metric-label">Margin Used</div>
+                                    <div class="metric-value" id="sim-ledger-margin-used">$0.00</div>
+                                </div>
+                                <div class="training-metric">
+                                    <div class="metric-label">Free Margin</div>
+                                    <div class="metric-value" id="sim-ledger-free-margin">$10,000.00</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab View 5: News Feed -->
+            <section id="tab-news" class="tab-view">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3 class="card-title">Breaking Macroeconomic &amp; Forex News</h3>
+                                <span style="font-size:0.75rem; color:var(--text-muted);">Simulated Real-time Volatility Impact Feed</span>
+                            </div>
+                            
+                            <div class="news-feed-list" id="full-news-list">
+                                <!-- Dynamic news listings -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Floating Broker Config Panel Overlay -->
+    <div class="modal-overlay" id="broker-settings-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.7); z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+        <div class="card" style="width: 420px; box-shadow: 0 10px 25px rgba(0,0,0,0.6); border-color: var(--border-color-glow); background: var(--bg-sidebar); padding: 24px;">
+            <div class="card-header" style="margin-bottom: 20px; padding-bottom: 8px;">
+                <h3 class="card-title">Broker API Configuration</h3>
+                <span id="close-broker-modal" style="font-size: 1.5rem; cursor: pointer; color: var(--text-muted); font-weight: 700;">&times;</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+                <div class="form-group">
+                    <label for="settings-broker-mode">Broker Mode</label>
+                    <select id="settings-broker-mode" style="width: 100%; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; background: var(--bg-main);">
+                        <option value="MOCK" selected>Mock Server (Simulated Live Feed)</option>
+                        <option value="OANDA">OANDA Developer Practice Account</option>
+                    </select>
+                </div>
+                
+                <div id="oanda-credentials-pane" style="display: none; flex-direction: column; gap: 14px;">
+                    <div class="form-group">
+                        <label for="settings-oanda-token">OANDA API Token</label>
+                        <input type="password" id="settings-oanda-token" placeholder="Paste Personal Access Token..." style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; color: white;">
+                    </div>
+                    <div class="form-group">
+                        <label for="settings-oanda-account">OANDA Account ID</label>
+                        <input type="text" id="settings-oanda-account" placeholder="e.g. 101-002-1234567-001" style="width: 100%; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; color: white;">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="btn-save-broker-settings" style="width: 100%; justify-content: center; padding: 12px; margin-top: 10px;">
+                    Apply &amp; Connect API
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading app components -->
+    <script src="forex-data.js"></script>
+    <script src="predictor.js"></script>
+    <script src="backtester.js"></script>
+    <script src="chart.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
